@@ -12,6 +12,9 @@
     whatsapp: '919999999999',                  // country code + number, digits only
     address: 'P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1, New Delhi, Delhi 110091',
     mapQuery: '28.60568,77.29431',               // or the exact clinic name once it is on Google Maps
+    // Google Sheet backup: the Apps Script web app URL (ends in /exec) from tools/google-apps-script/Code.gs.
+    // Empty = WhatsApp only. Every booking is saved there (plus an email alert) before WhatsApp opens.
+    sheetEndpoint: '',
     sessionMinutes: 45,
     maxDaysAhead: 60,
     bufferMinutes: 60,                         // earliest slot today = now + buffer
@@ -174,6 +177,7 @@
   const TOTAL = steps.length;
   let current = 1;
   let lastBooking = null;
+  let editingRef = null;   // keep the same ref when a patient edits and resends
 
   // Optional "specific treatment" options are generated from the Services section.
   groups.forEach((g) => {
@@ -398,7 +402,8 @@
   function collect() {
     const visit = getVal('visitType');
     return {
-      ref: makeRef(),
+      ref: editingRef || makeRef(),
+      edited: !!editingRef,
       visitType: visit,
       visitLabel: VISIT_LABELS[visit],
       concern: getVal('concern'),
@@ -410,6 +415,7 @@
       phone: normPhone(getVal('phone')),
       address: visit === 'home' ? getVal('address') : '',
       notes: getVal('notes'),
+      website: getVal('website'), // hidden spam trap – real people leave it empty
     };
   }
 
@@ -419,6 +425,7 @@
     if (!validateStep(current)) return;
     const data = collect();
     renderSummary(data);
+    saveToSheet(data);
   });
 
   function renderSummary(b) {
@@ -436,6 +443,7 @@
     set('address', b.address);
     set('notes', b.notes);
     set('status', '');
+    setSummaryText('notSent');
     row('concern', !!b.concern);
     row('service', !!b.service);
     row('address', !!b.address);
@@ -447,6 +455,58 @@
     summary.hidden = false;
     summary.focus({ preventScroll: true });
     scrollBookingTop();
+  }
+
+  /* ----- Summary wording: "Request received" only once the Sheet has saved it ----- */
+  const SUMMARY_TEXT = {
+    notSent: {
+      title: 'Almost done: send it on WhatsApp',
+      lead: '<strong>Not sent yet.</strong> Tap <strong>Send booking on WhatsApp</strong>, then press <strong>Send</strong> in WhatsApp. The clinic receives your request only after that, and will reply to confirm your slot.',
+    },
+    saved: {
+      title: 'Request received',
+      lead: '<strong>The clinic has your request</strong> and will contact you to confirm your slot. For the fastest reply, also tap <strong>Send booking on WhatsApp</strong> and press <strong>Send</strong>.',
+    },
+  };
+  let saveState = 'off'; // off | pending | saved | failed
+  function setSummaryText(key) {
+    $('[data-sum-title]', summary).textContent = SUMMARY_TEXT[key].title;
+    $('[data-sum-lead]', summary).innerHTML = SUMMARY_TEXT[key].lead;   // static text only
+    summary.dataset.saved = key === 'saved' ? 'true' : 'false';
+  }
+
+  async function saveToSheet(b) {
+    const status = $('[data-sum="status"]', summary);
+    if (!CLINIC.sheetEndpoint || window.location.protocol === 'file:') { saveState = 'off'; return; }
+    saveState = 'pending';
+    status.dataset.state = 'pending';
+    status.textContent = 'Saving your request for the clinic…';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const res = await fetch(CLINIC.sheetEndpoint, {
+        method: 'POST',
+        // text/plain keeps this a "simple" request (no CORS preflight), which Apps Script needs
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(b),
+        signal: ctrl.signal,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (lastBooking !== b) return;            // the patient has moved on to another booking
+      if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      saveState = 'saved';
+      setSummaryText('saved');
+      status.textContent = '';
+      delete status.dataset.state;
+    } catch (err) {
+      if (lastBooking !== b) return;
+      saveState = 'failed';
+      setSummaryText('notSent');
+      status.dataset.state = 'warn';
+      status.textContent = `We couldn't save your request online. Please tap Send booking on WhatsApp and press Send, or call ${CLINIC.phoneDisplay}.`;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /* ----- WhatsApp & calendar ----- */
@@ -561,13 +621,16 @@
   }
 
   $('[data-sum-ics]', summary).addEventListener('click', () => { if (lastBooking) downloadICS(lastBooking); });
-  // WhatsApp-only booking: nothing reaches the clinic until the patient presses Send in WhatsApp.
+  // Remind the patient to actually press Send in WhatsApp (the only channel if the Sheet save failed or is off).
   $('[data-sum-wa]', summary).addEventListener('click', () => {
     const status = $('[data-sum="status"]', summary);
     status.dataset.state = 'info';
-    status.textContent = `WhatsApp should open with your details filled in. Press Send there: the clinic receives your request only then. If WhatsApp didn't open, please call ${CLINIC.phoneDisplay}.`;
+    status.textContent = saveState === 'saved'
+      ? 'WhatsApp should open with your details filled in. Press Send there for the fastest reply.'
+      : `WhatsApp should open with your details filled in. Press Send there: the clinic receives your request only then. If WhatsApp didn't open, please call ${CLINIC.phoneDisplay}.`;
   });
   $('[data-sum-edit]', summary).addEventListener('click', () => {
+    editingRef = lastBooking ? lastBooking.ref : null;
     summary.hidden = true;
     form.hidden = false;
     showStep(TOTAL);
@@ -578,6 +641,8 @@
     form.reset();
     clearErrors();
     lastBooking = null;
+    editingRef = null;
+    saveState = 'off';
     summary.hidden = true;
     form.hidden = false;
     initDate();

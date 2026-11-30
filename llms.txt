@@ -83,7 +83,7 @@ Mayur Vihar Phase 1, Mayur Vihar Phase 1 Extension, Mayur Vihar Phase 2, Mayur V
 2. Choose what you need help with (for example back pain, knee pain, after surgery, or "Not sure"); a specific treatment is optional.
 3. Pick a preferred date and a time slot (morning 9 AM–1 PM or evening 4 PM–8:30 PM).
 4. Enter patient name, phone/WhatsApp number, age and a short description of the problem.
-5. Tap "Continue to WhatsApp": WhatsApp opens with the details filled in. The request reaches the clinic only when the patient presses Send in WhatsApp (the website itself stores nothing). The clinic then confirms the slot by phone or WhatsApp.
+5. Tap "Continue to WhatsApp": the request is saved for the clinic straight away (in the clinic's private Google Sheet, with an email alert), and WhatsApp opens with the details filled in so the patient can send it for the fastest reply. The clinic then confirms the slot by phone or WhatsApp.
 
 ## Frequently asked questions
 
@@ -112,6 +112,6 @@ Physiotherapy should not be painful. Some techniques can feel uncomfortable for 
 - [About Dr. Riya](https://www.fitmovesphysio.in/#about): credentials and treatment approach
 - [Where does it hurt?](https://www.fitmovesphysio.in/#start): plain-language guide to common pain areas and how they are treated
 - [Your first visit](https://www.fitmovesphysio.in/#first-visit): what happens at the first appointment, what to wear and bring
-- [Book an appointment](https://www.fitmovesphysio.in/#book): online booking request, sent to the clinic on WhatsApp
+- [Book an appointment](https://www.fitmovesphysio.in/#book): online booking request (saved for the clinic, plus WhatsApp)
 - [FAQ](https://www.fitmovesphysio.in/#faq): answers to common physiotherapy questions
 - [Location & hours](https://www.fitmovesphysio.in/#contact): address, landmarks, map and timings

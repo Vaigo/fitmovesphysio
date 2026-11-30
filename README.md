@@ -2,7 +2,7 @@
 
 A fast, single-page clinic website for Fit Moves Physio and Wellness Clinic (Dr. Riya Gupta), Mayur Vihar Phase 1, Delhi. It's plain HTML, CSS and JavaScript, with no frameworks and no build step. It's hosted free on **GitHub Pages** at **https://www.fitmovesphysio.in**.
 
-**Booking is WhatsApp-only.** The booking form builds a message and opens WhatsApp. Nothing is stored or emailed by the website, and the clinic receives a request **only when the patient presses Send in WhatsApp**. The summary screen says so plainly.
+**Booking = Google Sheet + WhatsApp.** When the patient taps *Continue to WhatsApp*, the booking is saved straight away to a **private Google Sheet in the clinic's own Google account**, with an **email alert** (see "Booking backup" below), and WhatsApp opens with the details filled in for the fastest reply. If the Sheet can't be reached, the summary screen honestly says **"Not sent yet"** and the request reaches the clinic only when the patient presses Send in WhatsApp.
 
 ```
 index.html               The whole website (SEO meta tags, JSON-LD schema, all sections)
@@ -14,6 +14,7 @@ robots.txt, sitemap.xml  For search engines and AI crawlers
 site.webmanifest, favicon.svg, images/   Icons, share image, photos and treatment images
 .github/workflows/deploy.yml   Publishes the site to GitHub Pages on every push to main
 tools/                   Treatment-image scripts and prompts (kept in the repo, never published)
+tools/google-apps-script/Code.gs   Booking backup: saves each booking to the clinic's Google Sheet + email alert
 ```
 
 ---
@@ -27,6 +28,7 @@ Use **Find & Replace across all files** (VS Code: `Ctrl+Shift+H`). The same valu
 | `99999 99999` | **Required.** Clinic mobile in display format (e.g. `98100 12345`). This is also the WhatsApp booking number, so a wrong number means every booking is lost | index.html, 404.html, llms.txt, js/main.js |
 | `919999999999` | **Required.** Same number as `91` + 10 digits, no spaces | index.html (tel:, wa.me, schema), js/main.js, 404.html |
 | `care@fitmovesphysio.in` | **Required.** Replace with the clinic's real Gmail address. There is no mailbox at this domain, and a bouncing address must not be published | index.html (contact, footer, schema), llms.txt |
+| `sheetEndpoint: ''` | **Required.** The Google Sheet backup URL (ends in `/exec`), see "Booking backup" below | js/main.js |
 | Sample reviews (`data-sample`) | **Required.** Replace each of the 6 with a genuine review (patient's permission; first name + initial is fine) and delete `data-sample`, or remove the card | index.html (reviews section) |
 | Domain (**done**) | `https://www.fitmovesphysio.in`. Only change it if the domain changes | index.html, llms.txt, robots.txt, sitemap.xml, js/main.js |
 | Address (**set** from the clinic flyer) | `P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1`, landmark "near Jeevan Anmol Hospital". Check it's written **exactly as on Google Business Profile** | index.html (5 places + schema), llms.txt, js/main.js |
@@ -38,7 +40,26 @@ Use **Find & Replace across all files** (VS Code: `Ctrl+Shift+H`). The same valu
 | Google Maps search links (`google.com/maps/search/?api=1&query=Fit%20Moves…`) | Your Google Business Profile link and review link (GBP → Share / Ask for reviews) | index.html (trust bar, reviews section) |
 | `"sameAs": []` in the schema | Links to your GBP, Practo, Justdial, Lybrate and Instagram pages | index.html `<head>` |
 
-**Launch guard:** the deploy workflow refuses to publish while the placeholder number `99999 99999`, any `data-sample` review or `care@fitmovesphysio.in` is still in the site. The run fails with a message saying which one. Fix it, push again, and it deploys.
+**Launch guard:** the deploy workflow refuses to publish while the placeholder number `99999 99999`, any `data-sample` review, `care@fitmovesphysio.in`, or an empty Google Sheet URL is still in the site. The run fails with a message saying which one. Fix it, push again, and it deploys.
+
+### Booking backup: Google Sheet + email alert (one-time, ~10 minutes)
+
+Do this signed in to the **clinic's own Google account** (the Gmail that should receive booking alerts).
+
+1. Open <https://sheets.new> and name the sheet **Fit Moves bookings**.
+2. In the sheet: **Extensions → Apps Script**. Delete the sample code, paste the whole of `tools/google-apps-script/Code.gs`, and click **Save** (💾).
+3. In the function list at the top choose **`testBooking`** and click **Run**. Google asks for permission: **Review permissions → choose the clinic account → Advanced → Go to (unsafe) → Allow**. ("Unsafe" only means Google hasn't reviewed this private script.) A **Bookings** tab appears with a TEST row, and a test email arrives. Delete the TEST row.
+4. **Deploy → New deployment →** gear icon **→ Web app**. Description: `Website bookings`. **Execute as: Me. Who has access: Anyone.** Click **Deploy** and copy the **Web app URL** (it ends in `/exec`).
+5. Put that URL in `js/main.js` → `sheetEndpoint: 'https://script.google.com/macros/s/…/exec',` (or send it to whoever maintains the site).
+6. Optional but recommended: choose **`setupMonthlyCleanup`** and click **Run**. Rows older than 12 months are then deleted automatically on the 1st of each month.
+
+**Good to know:**
+- The Sheet holds patients' health details. Don't share it; only the clinic account should open it.
+- Each row has a **Check** column (e.g. "time today has already passed", "edited by the patient") and a **Status** column the clinic can update (New → Confirmed / Called / Cancelled).
+- An edited request arrives as a new row with the **same booking ref**; the newest one counts.
+- Spam protection: a hidden spam-trap field, input checks, and limits of 20 bookings per 10 minutes overall and 3 per phone number.
+- If you change `Code.gs` later: **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. The URL stays the same.
+- Gmail sends up to about 100 alert emails a day from a script, far more than a clinic needs.
 
 **Treatment images (Gemini):** each of the 29 treatment cards shows `images/services/<slug>.webp`. The script adds the `<img>` tag to `index.html` only once that image file exists, so the page never shows broken image slots (a card without an image shows a soft teal header). The prompts are in `tools/service-images.json`.
 - *Gemini app:* run `python tools/service_images.py prompts --missing`, paste each prompt from `tools/gemini-prompts-missing.md` into Gemini, save each image under the file name shown, then run `python tools/service_images.py import <folder>`.
@@ -90,7 +111,8 @@ The repo is public (free Pages) under the GitHub account `Vaigo`. Every push to 
 
 ### Test after the first deploy (on a phone)
 
-- Make a full test booking at https://www.fitmovesphysio.in and confirm the WhatsApp message reaches the clinic's number with every field (visit type, problem, treatment, date, time, patient, phone, address, notes).
+- Make a full test booking at https://www.fitmovesphysio.in. The summary should say **"Request received"**, a new row should appear in the Google Sheet, and the alert email should arrive.
+- Then tap *Send booking on WhatsApp*, press Send, and confirm the message reaches the clinic's number with every field (visit type, problem, treatment, date, time, patient, phone, address, notes) and the same booking ref as the Sheet row.
 - `http://www.fitmovesphysio.in` and `fitmovesphysio.in` both end up at `https://www.fitmovesphysio.in/`.
 - An unknown address (e.g. `/abc`) shows the 404 page.
 - `/robots.txt`, `/sitemap.xml` and `/llms.txt` open.

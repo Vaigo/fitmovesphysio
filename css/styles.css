@@ -792,6 +792,9 @@ h1, h2, .area-panel h3 { text-wrap: balance; }
 .summary-list dd { margin: 0; font-weight: 600; word-break: break-word; }
 .summary-status { font-size: .9rem; font-weight: 600; margin: 0 0 12px; }
 .summary-status:empty { display: none; }
+.hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.summary-status[data-state="pending"] { margin: 12px 0 0; color: var(--ink-3); }
+.summary-status[data-state="warn"] { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--amber-50); border: 1px solid #FDE68A; color: #92400E; }
 .summary-status[data-state="info"] { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--ink-2); font-weight: 600; }
 .summary-cal { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .summary-cal-note { margin: 0 0 10px; font-size: .88rem; color: var(--ink-3); }

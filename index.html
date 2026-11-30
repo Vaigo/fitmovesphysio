@@ -42,8 +42,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap">
-<link rel="stylesheet" href="css/styles.css?v=7">
-<script src="js/main.js?v=4" defer></script>
+<link rel="stylesheet" href="css/styles.css?v=8">
+<script src="js/main.js?v=5" defer></script>
 
 <!-- Structured data: clinic, physiotherapist, website -->
 <script type="application/ld+json">
@@ -285,7 +285,7 @@
     {
       "@type": "Question",
       "name": "How do I book a physiotherapy appointment with Dr. Riya?",
-      "acceptedAnswer": { "@type": "Answer", "text": "You can book online in under a minute on this website: choose a clinic visit, home visit or online consultation, tell us what is bothering you, pick a morning or evening slot, then tap Send in WhatsApp: the request reaches the clinic only once you send it there. You can also call or WhatsApp +91 99999 99999. The clinic confirms every appointment by phone or WhatsApp." }
+      "acceptedAnswer": { "@type": "Answer", "text": "You can book online in under a minute on this website: choose a clinic visit, home visit or online consultation, tell us what is bothering you, pick a morning or evening slot, and tap Continue to WhatsApp. Your request is saved for the clinic straight away, and WhatsApp opens so you can send it for the fastest reply. You can also call or WhatsApp +91 99999 99999. The clinic confirms every appointment by phone or WhatsApp." }
     },
     {
       "@type": "Question",
@@ -1147,7 +1147,7 @@
       <div class="book-intro reveal">
         <p class="kicker">Online booking</p>
         <h2 id="book-title">Book a Physiotherapy Appointment in <em class="accent">Mayur Vihar Phase 1</em></h2>
-        <p>Takes under a minute and no payment is needed to book. Choose how you'd like to be seen, tell us what's bothering you, pick a time, then send your request to the clinic on WhatsApp.</p>
+        <p>Takes under a minute and no payment is needed to book. Choose how you'd like to be seen, tell us what's bothering you and pick a time. Your request goes to the clinic, and WhatsApp opens for the fastest reply.</p>
 
         <ol class="mini-steps">
           <li><span>1</span><div><strong>Book</strong> online or on WhatsApp</div></li>
@@ -1177,7 +1177,7 @@
               <li data-ind="3"><span>3</span>Date &amp; time</li>
               <li data-ind="4"><span>4</span>Details</li>
             </ol>
-            <p class="sr-only" id="booking-help">Four-step appointment request. The last step opens WhatsApp so you can send it to Fit Moves Physio and Wellness Clinic.</p>
+            <p class="sr-only" id="booking-help">Four-step appointment request. The last step sends it to Fit Moves Physio and Wellness Clinic and opens WhatsApp for the fastest reply.</p>
 
             <!-- Step 1 -->
             <fieldset class="step" data-step="1">
@@ -1296,9 +1296,13 @@
                 <label for="bk-notes">Tell us a little about the problem <span class="optional">(optional)</span></label>
                 <textarea id="bk-notes" name="notes" rows="3" maxlength="1000" placeholder="e.g. Lower back pain for 2 weeks, worse when sitting, pain going into the left leg"></textarea>
               </div>
+              <div class="hp" aria-hidden="true">
+                <label for="bk-website">Leave this field empty</label>
+                <input id="bk-website" name="website" type="text" tabindex="-1" autocomplete="off">
+              </div>
               <label class="check">
                 <input type="checkbox" name="consent" id="bk-consent" aria-describedby="err-consent">
-                <span>I agree to be contacted by the clinic on phone or WhatsApp about this appointment.</span>
+                <span>I agree that the clinic may keep these details and contact me on phone or WhatsApp about this appointment.</span>
               </label>
               <p class="field-error" id="err-consent"></p>
             </fieldset>
@@ -1308,18 +1312,18 @@
               <button type="button" class="btn btn-primary" data-next>Continue <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
               <button type="submit" class="btn btn-cta" data-submit hidden><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>Continue to WhatsApp</button>
             </div>
-            <p class="form-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>No payment needed. Nothing is sent until you press Send in WhatsApp.</p>
+            <p class="form-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>No payment needed. Your details are shared only with Fit Moves Physio and Wellness Clinic.</p>
           </form>
 
           <div class="summary" id="booking-summary" hidden tabindex="-1" aria-labelledby="summary-title">
             <div class="summary-head">
               <span class="summary-icon"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg></span>
               <div>
-                <h3 id="summary-title">Almost done: send it on WhatsApp</h3>
+                <h3 id="summary-title" data-sum-title>Almost done: send it on WhatsApp</h3>
                 <p>Booking ref: <strong data-sum="ref"></strong></p>
               </div>
             </div>
-            <p class="summary-lead"><strong>Not sent yet.</strong> Tap <strong>Send booking on WhatsApp</strong>, then press <strong>Send</strong> in WhatsApp. The clinic receives your request only after that, and will reply to confirm your slot.</p>
+            <p class="summary-lead" data-sum-lead><strong>Not sent yet.</strong> Tap <strong>Send booking on WhatsApp</strong>, then press <strong>Send</strong> in WhatsApp. The clinic receives your request only after that, and will reply to confirm your slot.</p>
             <dl class="summary-list">
               <div><dt>Visit type</dt><dd data-sum="visit"></dd></div>
               <div data-sum-row="concern"><dt>Problem</dt><dd data-sum="concern"></dd></div>
@@ -1473,7 +1477,7 @@
 
         <details class="faq">
           <summary><h3>How do I book a physiotherapy appointment with Dr. Riya?</h3></summary>
-          <div class="faq-answer"><p>You can book online in under a minute on this website: choose a clinic visit, home visit or online consultation, tell us what is bothering you, pick a morning or evening slot, then tap Send in WhatsApp: the request reaches the clinic only once you send it there. You can also call or WhatsApp +91 99999 99999. The clinic confirms every appointment by phone or WhatsApp.</p></div>
+          <div class="faq-answer"><p>You can book online in under a minute on this website: choose a clinic visit, home visit or online consultation, tell us what is bothering you, pick a morning or evening slot, and tap Continue to WhatsApp. Your request is saved for the clinic straight away, and WhatsApp opens so you can send it for the fastest reply. You can also call or WhatsApp +91 99999 99999. The clinic confirms every appointment by phone or WhatsApp.</p></div>
         </details>
 
         <details class="faq">
@@ -1624,7 +1628,7 @@
 
   <div class="container footer-bottom">
     <p>© <span data-year>2026</span> Fit Moves Physio and Wellness Clinic, Mayur Vihar Phase 1, New Delhi 110091.</p>
-    <p>Information on this website is for general awareness and does not replace a personal assessment. In a medical emergency, call 112. Booking details leave this website only when you send them on WhatsApp, and are used only to arrange your appointment.</p>
+    <p>Information on this website is for general awareness and does not replace a personal assessment. In a medical emergency, call 112. Booking details are shared only with the clinic and are used only to arrange your appointment.</p>
   </div>
 </footer>
 

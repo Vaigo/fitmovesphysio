@@ -43,8 +43,9 @@ jobs:
           done
           echo "Published files:"; find _site -type f | sort
 
-      # Booking is WhatsApp-only: with the placeholder number every booking would be lost.
+      # WhatsApp is the booking channel (plus the Sheet backup): with the placeholder number, WhatsApp bookings would be lost.
       # Sample reviews are made up and must never go live. The email must be a real inbox.
+      # The FAQ promises bookings are saved, so the Google Sheet backup URL must be set.
       - name: Block launch while placeholders or sample reviews remain
         run: |
           fail=0
@@ -54,6 +55,10 @@ jobs:
           fi
           if grep -q 'data-sample' _site/index.html; then
             echo "::error title=Sample reviews::index.html still has sample (made-up) reviews marked data-sample. Replace them with real reviews or remove them."
+            fail=1
+          fi
+          if ! grep -qE "sheetEndpoint: 'https://script\.google\.com/macros/s/[^']+/exec'" _site/js/main.js; then
+            echo "::error title=Google Sheet backup::js/main.js has no Google Sheet URL (CLINIC.sheetEndpoint). The site promises bookings are saved for the clinic; set it up first (README: Booking backup)."
             fail=1
           fi
           if grep -rqi 'care@fitmovesphysio\.in' _site; then
