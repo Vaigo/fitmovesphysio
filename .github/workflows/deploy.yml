@@ -1,0 +1,77 @@
+# Publish the clinic website to GitHub Pages on every push to main.
+#
+# Repo settings:  Settings → Pages → Build and deployment → Source: "GitHub Actions"
+#                 Settings → Pages → Custom domain: www.fitmovesphysio.in  (then "Enforce HTTPS")
+# No build step, no Jekyll: the site is plain HTML/CSS/JS. With an Actions deploy,
+# the custom domain is set in Settings only; a CNAME file is not needed.
+#
+# Only the files in the ALLOWLIST below are published. README.md, tools/ (image
+# scripts and prompts), .github/ and anything else in the repo stay off the site.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits instead of cancelling a deploy halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the public files (allowlist) into _site
+        run: |
+          set -euo pipefail
+          mkdir _site
+          for f in index.html 404.html favicon.svg site.webmanifest robots.txt sitemap.xml llms.txt; do
+            cp "$f" _site/
+          done
+          for d in css js images; do
+            cp -R "$d" _site/
+          done
+          echo "Published files:"; find _site -type f | sort
+
+      # Booking is WhatsApp-only: with the placeholder number every booking would be lost.
+      # Sample reviews are made up and must never go live. The email must be a real inbox.
+      - name: Block launch while placeholders or sample reviews remain
+        run: |
+          fail=0
+          if grep -rqE '919999999999|99999 99999' _site; then
+            echo "::error title=Placeholder phone number::The site still has the placeholder number 99999 99999. WhatsApp bookings would go nowhere. Put in the clinic's real number first."
+            fail=1
+          fi
+          if grep -q 'data-sample' _site/index.html; then
+            echo "::error title=Sample reviews::index.html still has sample (made-up) reviews marked data-sample. Replace them with real reviews or remove them."
+            fail=1
+          fi
+          if grep -rqi 'care@fitmovesphysio\.in' _site; then
+            echo "::error title=Email address::care@fitmovesphysio.in has no mailbox. Replace it with the clinic's real Gmail address."
+            fail=1
+          fi
+          exit $fail
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,16 @@
+{
+  "name": "Fit Moves Physio and Wellness Clinic",
+  "short_name": "Fit Moves",
+  "description": "Physiotherapy clinic in Mayur Vihar Phase 1, New Delhi: clinic visits, home visits and online consultations.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "lang": "en-IN",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F766E",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/images/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/images/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,19 @@
+# This repository is PUBLIC. Never commit keys, booking data or patient details.
+
+# Python cache from tools/
+tools/__pycache__/
+__pycache__/
+
+# Booking data / patient details (the site is WhatsApp-only now, but never commit these)
+clinic-bookings*/
+*.csv
+
+# Secrets
+.env*
+*.key
+.gemini_api_key
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store

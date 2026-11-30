@@ -1,0 +1,666 @@
+/* =========================================================
+   Fit Moves Physio and Wellness Clinic – site script
+   Vanilla JS, no dependencies. Loaded with `defer`.
+   ========================================================= */
+(() => {
+  'use strict';
+
+  /* ---------- Clinic settings (keep in sync with index.html) ---------- */
+  const CLINIC = {
+    name: "Fit Moves Physio and Wellness Clinic",
+    phoneDisplay: '+91 99999 99999',
+    whatsapp: '919999999999',                  // country code + number, digits only
+    address: 'P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1, New Delhi, Delhi 110091',
+    mapQuery: '28.60568,77.29431',               // or the exact clinic name once it is on Google Maps
+    sessionMinutes: 45,
+    maxDaysAhead: 60,
+    bufferMinutes: 60,                         // earliest slot today = now + buffer
+    slots: {
+      morning: ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30'],
+      evening: ['16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00'],
+    },
+    sundayEvening: false,
+  };
+
+  const VISIT_LABELS = {
+    clinic: 'Clinic Visit (Mayur Vihar Phase 1)',
+    home: 'Home Visit',
+    online: 'Online Video Consultation',
+  };
+
+  /* ---------- Helpers ---------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const pad = (n) => String(n).padStart(2, '0');
+  const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const fmtTime = (t) => {
+    const [h, m] = t.split(':').map(Number);
+    return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`;
+  };
+  const fmtDate = (iso) => parseISO(iso).toLocaleDateString('en-IN', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  });
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scrollBehavior = reduceMotion ? 'auto' : 'smooth';
+
+  document.documentElement.classList.add('js');
+  $$('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+
+  /* ---------- Header: shadow on scroll + mobile menu ---------- */
+  const header = $('.site-header');
+  const navToggle = $('.nav-toggle');
+  const nav = $('#primary-nav');
+
+  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  function setNav(open) {
+    header.classList.toggle('nav-open', open);
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+  navToggle.addEventListener('click', () => setNav(navToggle.getAttribute('aria-expanded') !== 'true'));
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setNav(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && header.classList.contains('nav-open')) { setNav(false); navToggle.focus(); }
+  });
+
+  /* ---------- "Where does it hurt?" body map (tabs + hotspots) ---------- */
+  const areaTabs = $$('.area-tab');
+  const hotspots = $$('.hotspot');
+
+  function selectArea(area, focusTab = false) {
+    areaTabs.forEach((tab) => {
+      const on = tab.dataset.area === area;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute('aria-controls'));
+      if (panel) panel.classList.toggle('is-active', on);
+      if (on && focusTab) tab.focus();
+    });
+    hotspots.forEach((h) => h.classList.toggle('is-active', h.dataset.area === area));
+  }
+  areaTabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => selectArea(tab.dataset.area));
+    tab.addEventListener('keydown', (e) => {
+      const keys = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: areaTabs.length - 1 };
+      if (!(e.key in keys)) return;
+      e.preventDefault();
+      const next = areaTabs[(keys[e.key] + areaTabs.length) % areaTabs.length];
+      selectArea(next.dataset.area, true);
+    });
+  });
+  hotspots.forEach((h) => h.addEventListener('click', () => selectArea(h.dataset.area)));
+  const initialTab = areaTabs.find((t) => t.getAttribute('aria-selected') === 'true');
+  if (initialTab) selectArea(initialTab.dataset.area);
+
+  /* ---------- Services filter ---------- */
+  const groups = $$('.service-group');
+  const chips = $$('[data-filter]');
+  const filterStatus = $('#filter-status');
+
+  function applyFilter(filter) {
+    let count = 0;
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === filter)));
+    groups.forEach((g) => {
+      const show = filter === 'all' || g.dataset.category === filter;
+      g.hidden = !show;
+      if (show) count += $$('.service-card', g).length;
+    });
+    if (filterStatus) filterStatus.textContent = `Showing ${count} service${count === 1 ? '' : 's'}`;
+  }
+  chips.forEach((chip) => chip.addEventListener('click', () => applyFilter(chip.dataset.filter)));
+
+  // "See … treatments" links in the body map jump to a filtered services list
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-filter-link]');
+    if (!link) return;
+    e.preventDefault();
+    applyFilter(link.dataset.filterLink);
+    $('#services').scrollIntoView({ behavior: scrollBehavior, block: 'start' });
+  });
+
+  /* ---------- Service images: drop any that haven't been generated yet (no broken icons) ---------- */
+  $$('.service-img').forEach((img) => {
+    if (img.complete && img.naturalWidth === 0) img.remove();
+    else img.addEventListener('error', () => img.remove(), { once: true });
+  });
+
+  /* ---------- Scroll reveal ---------- */
+  const revealEls = $$('.reveal');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { entry.target.classList.add('in'); io.unobserve(entry.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    revealEls.forEach((el) => io.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add('in'));
+  }
+
+  /* ---------- Map facade (loads Google Maps only on request) ---------- */
+  const mapBtn = $('[data-load-map]');
+  if (mapBtn) {
+    mapBtn.addEventListener('click', () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://www.google.com/maps?q=${encodeURIComponent(CLINIC.mapQuery)}&z=16&output=embed`;
+      iframe.title = "Map showing Fit Moves Physio and Wellness Clinic, Pratap Nagar, Mayur Vihar Phase 1, New Delhi";
+      iframe.loading = 'lazy';
+      iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      iframe.allowFullscreen = true;
+      $('#map').replaceChildren(iframe);
+    });
+  }
+
+  /* =========================================================
+     BOOKING
+     ========================================================= */
+  const booking = $('#booking');
+  const form = $('#booking-form');
+  if (!booking || !form) return;
+
+  const summary = $('#booking-summary');
+  const steps = $$('.step', form);
+  const indicators = $$('[data-ind]', form);
+  const btnPrev = $('[data-prev]', form);
+  const btnNext = $('[data-next]', form);
+  const btnSubmit = $('[data-submit]', form);
+  const serviceSelect = $('#bk-service');
+  const dateInput = $('#bk-date');
+  const TOTAL = steps.length;
+  let current = 1;
+  let lastBooking = null;
+
+  // Optional "specific treatment" options are generated from the Services section.
+  groups.forEach((g) => {
+    const og = document.createElement('optgroup');
+    og.label = g.dataset.label;
+    $$('.service-card', g).forEach((card) => og.append(new Option(card.dataset.service, card.dataset.service)));
+    serviceSelect.append(og);
+  });
+
+  /* ----- Field helpers ----- */
+  function getVal(name) {
+    const els = $$(`[name="${name}"]`, form);
+    if (!els.length) return '';
+    if (els[0].type === 'radio') { const c = els.find((e) => e.checked); return c ? c.value : ''; }
+    if (els[0].type === 'checkbox') return els[0].checked ? 'yes' : '';
+    return els[0].value.trim();
+  }
+  function setRadio(name, value) {
+    const r = $$(`input[name="${name}"]`, form).find((e) => e.value === value);
+    if (r) r.checked = true;
+  }
+  function setError(name, msg) {
+    const err = $(`#err-${name}`, form);
+    $$(`[name="${name}"]`, form).forEach((f) => {
+      if (msg) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid');
+    });
+    if (err) err.textContent = msg || '';
+  }
+  function clearErrors() {
+    $$('.field-error', form).forEach((e) => { e.textContent = ''; });
+    $$('[aria-invalid]', form).forEach((f) => f.removeAttribute('aria-invalid'));
+  }
+  const normPhone = (v) => {
+    let d = String(v).replace(/\D/g, '');
+    if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+    if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+    return d;
+  };
+
+  /* ----- Date & slots ----- */
+  function slotState(iso) {
+    const d = parseISO(iso);
+    const isSunday = d.getDay() === 0;
+    const now = new Date();
+    const isToday = toISO(now) === iso;
+    const earliest = now.getHours() * 60 + now.getMinutes() + CLINIC.bufferMinutes;
+    const ok = (t, period) => {
+      if (isSunday && period === 'evening' && !CLINIC.sundayEvening) return false;
+      if (isToday && toMinutes(t) < earliest) return false;
+      return true;
+    };
+    return {
+      isSunday,
+      morning: CLINIC.slots.morning.map((t) => ({ t, ok: ok(t, 'morning') })),
+      evening: CLINIC.slots.evening.map((t) => ({ t, ok: ok(t, 'evening') })),
+    };
+  }
+
+  function firstAvailableDate() {
+    const d = new Date();
+    for (let i = 0; i < 14; i += 1) {
+      const iso = toISO(d);
+      const s = slotState(iso);
+      if ([...s.morning, ...s.evening].some((x) => x.ok)) return iso;
+      d.setDate(d.getDate() + 1);
+    }
+    return toISO(new Date());
+  }
+
+  function renderSlots() {
+    const iso = dateInput.value;
+    const previous = getVal('slot');
+    const valid = iso && iso >= dateInput.min && iso <= dateInput.max;
+    const state = valid ? slotState(iso) : null;
+
+    ['morning', 'evening'].forEach((period) => {
+      const wrap = $(`[data-slots="${period}"]`, form);
+      wrap.replaceChildren();
+      if (!state) {
+        const p = document.createElement('p');
+        p.className = 'slots-empty';
+        p.textContent = 'Choose a date to see available times.';
+        wrap.append(p);
+        return;
+      }
+      let any = false;
+      state[period].forEach(({ t, ok }) => {
+        const label = document.createElement('label');
+        label.className = 'slot';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'slot';
+        input.value = t;
+        input.disabled = !ok;
+        input.setAttribute('aria-describedby', 'err-slot');
+        if (ok && t === previous) input.checked = true;
+        const span = document.createElement('span');
+        span.textContent = fmtTime(t);
+        label.append(input, span);
+        wrap.append(label);
+        any = any || ok;
+      });
+      if (!any) {
+        const p = document.createElement('p');
+        p.className = 'slots-empty';
+        p.textContent = period === 'evening' && state.isSunday
+          ? 'Closed on Sunday evenings.'
+          : 'No more slots today. Please pick another date.';
+        wrap.append(p);
+      }
+    });
+  }
+
+  function initDate() {
+    const today = new Date();
+    const max = new Date();
+    max.setDate(max.getDate() + CLINIC.maxDaysAhead);
+    dateInput.min = toISO(today);
+    dateInput.max = toISO(max);
+    if (!dateInput.value || dateInput.value < dateInput.min) dateInput.value = firstAvailableDate();
+    renderSlots();
+  }
+  dateInput.addEventListener('change', () => { setError('date', ''); renderSlots(); });
+
+  /* ----- Visit type → home address field ----- */
+  function updateVisitDependent() {
+    const isHome = getVal('visitType') === 'home';
+    $$('[data-home-only]', form).forEach((el) => { el.hidden = !isHome; });
+  }
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'visitType') updateVisitDependent();
+    if (e.target.name === 'service' && e.target.value) setError('concern', '');
+    if (e.target.name) setError(e.target.name, '');
+  });
+
+  /* ----- Validation ----- */
+  function validateStep(n) {
+    const bad = [];
+    const check = (name, msg) => { setError(name, msg); if (msg) bad.push(name); };
+
+    if (n === 1) {
+      check('visitType', getVal('visitType') ? '' : 'Please choose clinic, home or online.');
+    }
+    if (n === 2) {
+      check('concern', getVal('concern') || getVal('service') ? '' : 'Please choose what\'s bothering you, or pick "Not sure".');
+    }
+    if (n === 3) {
+      const d = dateInput.value;
+      let msg = '';
+      if (!d) msg = 'Please choose a date.';
+      else if (d < dateInput.min || d > dateInput.max) msg = `Please choose a date within the next ${CLINIC.maxDaysAhead} days.`;
+      check('date', msg);
+      check('slot', !msg && !getVal('slot') ? 'Please pick a time slot.' : '');
+    }
+    if (n === 4) {
+      check('name', getVal('name').length >= 2 ? '' : "Please enter the patient's name.");
+      const ageRaw = getVal('age');
+      const age = Number(ageRaw);
+      check('age', ageRaw !== '' && Number.isInteger(age) && age >= 0 && age <= 110 ? '' : 'Enter a valid age.');
+      check('phone', /^[6-9]\d{9}$/.test(normPhone(getVal('phone'))) ? '' : 'Enter a valid 10-digit Indian mobile number.');
+      if (getVal('visitType') === 'home') {
+        check('address', getVal('address').length >= 8 ? '' : 'Please enter the home address for the visit.');
+      } else {
+        setError('address', '');
+      }
+      check('consent', getVal('consent') ? '' : 'Please agree so the clinic can contact you.');
+    }
+
+    if (bad.length) {
+      const first = $$(`[name="${bad[0]}"]`, form).find((el) => !el.disabled);
+      if (first) first.focus();
+    }
+    return bad.length === 0;
+  }
+
+  /* ----- Step navigation ----- */
+  function showStep(n, moveFocus = true) {
+    current = Math.min(Math.max(n, 1), TOTAL);
+    steps.forEach((s) => { s.hidden = Number(s.dataset.step) !== current; });
+    indicators.forEach((li) => {
+      const i = Number(li.dataset.ind);
+      li.classList.toggle('done', i < current);
+      if (i === current) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    form.style.setProperty('--progress', `${(current / TOTAL) * 100}%`);
+    btnPrev.hidden = current === 1;
+    btnNext.hidden = current === TOTAL;
+    btnSubmit.hidden = current !== TOTAL;
+    if (current === 3) renderSlots();
+
+    if (moveFocus) {
+      const title = $('.step-title', steps[current - 1]);
+      title.setAttribute('tabindex', '-1');
+      title.focus({ preventScroll: true });
+      scrollBookingTop();
+    }
+  }
+
+  function scrollBookingTop() {
+    const body = booking.closest('.dialog-body');
+    if (body) { body.scrollTop = 0; return; }
+    const rect = booking.getBoundingClientRect();
+    const headerH = header.offsetHeight;
+    if (rect.top < headerH || rect.top > window.innerHeight * 0.5) {
+      window.scrollTo({ top: window.scrollY + rect.top - headerH - 12, behavior: scrollBehavior });
+    }
+  }
+
+  btnNext.addEventListener('click', () => { if (validateStep(current)) showStep(current + 1); });
+  btnPrev.addEventListener('click', () => showStep(current - 1));
+
+  /* ----- Submit → summary ----- */
+  const makeRef = () => {
+    const d = new Date();
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const rnd = new Uint8Array(4);
+    window.crypto.getRandomValues(rnd);
+    const code = Array.from(rnd, (b) => chars[b % chars.length]).join('');
+    return `DRP-${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${code}`;
+  };
+
+  function collect() {
+    const visit = getVal('visitType');
+    return {
+      ref: makeRef(),
+      visitType: visit,
+      visitLabel: VISIT_LABELS[visit],
+      concern: getVal('concern'),
+      service: getVal('service'),
+      date: dateInput.value,
+      slot: getVal('slot'),
+      name: getVal('name'),
+      age: getVal('age'),
+      phone: normPhone(getVal('phone')),
+      address: visit === 'home' ? getVal('address') : '',
+      notes: getVal('notes'),
+    };
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (current < TOTAL) { if (validateStep(current)) showStep(current + 1); return; }
+    if (!validateStep(current)) return;
+    const data = collect();
+    renderSummary(data);
+  });
+
+  function renderSummary(b) {
+    lastBooking = b;
+    const set = (key, value) => { const el = $(`[data-sum="${key}"]`, summary); if (el) el.textContent = value; };
+    const row = (key, show) => { $(`[data-sum-row="${key}"]`, summary).hidden = !show; };
+    set('ref', b.ref);
+    set('visit', b.visitLabel);
+    set('concern', b.concern);
+    set('service', b.service);
+    set('date', fmtDate(b.date));
+    set('time', `${fmtTime(b.slot)} (${toMinutes(b.slot) < 14 * 60 ? 'Morning' : 'Evening'})`);
+    set('patient', `${b.name}, ${b.age} yrs`);
+    set('phone', `+91 ${b.phone.slice(0, 5)} ${b.phone.slice(5)}`);
+    set('address', b.address);
+    set('notes', b.notes);
+    set('status', '');
+    row('concern', !!b.concern);
+    row('service', !!b.service);
+    row('address', !!b.address);
+    row('notes', !!b.notes);
+    $('[data-sum-wa]', summary).href = waLink(waMessage(b));
+    $('[data-sum-gcal]', summary).href = gcalLink(b);
+
+    form.hidden = true;
+    summary.hidden = false;
+    summary.focus({ preventScroll: true });
+    scrollBookingTop();
+  }
+
+  /* ----- WhatsApp & calendar ----- */
+  function waMessage(b) {
+    const lines = [
+      `Hello ${CLINIC.name}, I'd like to request an appointment.`,
+      '',
+      `*Booking ref:* ${b.ref}`,
+      `*Visit type:* ${b.visitLabel}`,
+    ];
+    if (b.concern) lines.push(`*Problem:* ${b.concern}`);
+    if (b.service) lines.push(`*Treatment:* ${b.service}`);
+    lines.push(
+      `*Preferred date:* ${fmtDate(b.date)}`,
+      `*Preferred time:* ${fmtTime(b.slot)}`,
+      `*Patient:* ${b.name}, ${b.age} yrs`,
+      `*Phone:* +91 ${b.phone}`,
+    );
+    if (b.address) lines.push(`*Home address:* ${b.address}`);
+    if (b.notes) lines.push(`*About the problem:* ${b.notes}`);
+    lines.push('', 'Please confirm my slot. Thank you!');
+    return lines.join('\n');
+  }
+  const waLink = (text) => `https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent(text)}`;
+
+  function eventTimes(b) {
+    const [y, m, d] = b.date.split('-').map(Number);
+    const [hh, mm] = b.slot.split(':').map(Number);
+    const startMs = Date.UTC(y, m - 1, d, hh, mm) - 330 * 60000; // IST is UTC+5:30
+    const endMs = startMs + CLINIC.sessionMinutes * 60000;
+    const f = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    return { start: f(startMs), end: f(endMs) };
+  }
+  function eventLocation(b) {
+    if (b.visitType === 'home') return `Home visit: ${b.address}`;
+    if (b.visitType === 'online') return 'Online video consultation (link shared on WhatsApp)';
+    return `${CLINIC.name}, ${CLINIC.address}`;
+  }
+  function eventDetails(b) {
+    return [
+      `Booking ref: ${b.ref}`,
+      b.concern ? `Problem: ${b.concern}` : '',
+      b.service ? `Treatment: ${b.service}` : '',
+      'Status: TENTATIVE, not confirmed yet. It is confirmed only when the clinic replies on WhatsApp or phone.',
+      `Clinic phone: ${CLINIC.phoneDisplay}`,
+    ].filter(Boolean).join('\n');
+  }
+  function gcalLink(b) {
+    const { start, end } = eventTimes(b);
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: `Tentative: Physiotherapy – ${CLINIC.name}`,
+      dates: `${start}/${end}`,
+      details: eventDetails(b),
+      location: eventLocation(b),
+      ctz: 'Asia/Kolkata',
+    });
+    return `https://calendar.google.com/calendar/render?${params}`;
+  }
+
+  const icsEscape = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  function icsFold(line) {
+    // RFC 5545: lines longer than 75 octets are folded with CRLF + space.
+    const enc = new TextEncoder();
+    let out = '';
+    let chunk = '';
+    let bytes = 0;
+    for (const ch of line) {
+      const len = enc.encode(ch).length;
+      if (bytes + len > 75) { out += `${chunk}\r\n `; chunk = ''; bytes = 1; }
+      chunk += ch;
+      bytes += len;
+    }
+    return out + chunk;
+  }
+  function downloadICS(b) {
+    const { start, end } = eventTimes(b);
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const host = window.location.hostname || 'fitmovesphysio.in';
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      "PRODID:-//Fit Moves Physio//Online Booking//EN",
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      `UID:${b.ref}@${host}`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${start}`,
+      `DTEND:${end}`,
+      `SUMMARY:${icsEscape(`Tentative: Physiotherapy appointment – ${CLINIC.name}`)}`,
+      `DESCRIPTION:${icsEscape(eventDetails(b))}`,
+      `LOCATION:${icsEscape(eventLocation(b))}`,
+      'STATUS:TENTATIVE',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:Physiotherapy appointment in 1 hour',
+      'TRIGGER:-PT1H',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ];
+    const ics = lines.map(icsFold).join('\r\n');
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `physio-appointment-${b.date}.ics`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  $('[data-sum-ics]', summary).addEventListener('click', () => { if (lastBooking) downloadICS(lastBooking); });
+  // WhatsApp-only booking: nothing reaches the clinic until the patient presses Send in WhatsApp.
+  $('[data-sum-wa]', summary).addEventListener('click', () => {
+    const status = $('[data-sum="status"]', summary);
+    status.dataset.state = 'info';
+    status.textContent = `WhatsApp should open with your details filled in. Press Send there: the clinic receives your request only then. If WhatsApp didn't open, please call ${CLINIC.phoneDisplay}.`;
+  });
+  $('[data-sum-edit]', summary).addEventListener('click', () => {
+    summary.hidden = true;
+    form.hidden = false;
+    showStep(TOTAL);
+  });
+  $('[data-sum-new]', summary).addEventListener('click', () => { resetBooking(); showStep(1); });
+
+  function resetBooking() {
+    form.reset();
+    clearErrors();
+    lastBooking = null;
+    summary.hidden = true;
+    form.hidden = false;
+    initDate();
+    updateVisitDependent();
+  }
+
+  /* ----- Modal: one form, moved between the page and the dialog ----- */
+  const dialog = $('#booking-dialog');
+  const dialogBody = $('#booking-dialog-body');
+  const bookingHome = $('#booking-home');
+  const placeholder = $('.booking-placeholder');
+  const canModal = !!dialog && typeof dialog.showModal === 'function';
+  let lastTrigger = null;
+
+  function applyPreselect({ visit, service, concern }) {
+    if (!(visit || service || concern)) return; // keep whatever the patient already filled in
+    if (!summary.hidden) resetBooking();
+    clearErrors();
+    if (visit) setRadio('visitType', visit);
+    if (service) serviceSelect.value = service;
+    if (concern) setRadio('concern', concern);
+    updateVisitDependent();
+    let step = 1;
+    if (getVal('visitType')) step = 2;
+    if (step === 2 && (getVal('concern') || getVal('service'))) step = 3;
+    showStep(step, false);
+  }
+
+  function bookingSectionInView() {
+    const r = bookingHome.getBoundingClientRect();
+    return r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.4;
+  }
+
+  function focusCurrentStep() {
+    const target = summary.hidden ? $('.step-title', steps[current - 1]) : summary;
+    target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }
+
+  function openBooking(opts = {}) {
+    applyPreselect(opts);
+    if (dialog && dialog.open) { focusCurrentStep(); return; }
+    if (!canModal || bookingSectionInView()) {
+      bookingHome.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
+      setTimeout(focusCurrentStep, reduceMotion ? 0 : 450);
+      return;
+    }
+    dialogBody.append(booking);
+    placeholder.hidden = false;
+    document.documentElement.classList.add('modal-open');
+    dialog.showModal();
+    dialogBody.scrollTop = 0;
+    focusCurrentStep();
+  }
+
+  if (dialog) {
+    dialog.addEventListener('close', () => {
+      bookingHome.prepend(booking);
+      placeholder.hidden = true;
+      document.documentElement.classList.remove('modal-open');
+      if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus({ preventScroll: true });
+    });
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    $$('[data-close]', dialog).forEach((btn) => btn.addEventListener('click', () => dialog.close()));
+  }
+
+  // Every "Book" button / link on the page
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-book]');
+    if (!trigger) return;
+    e.preventDefault();
+    setNav(false);
+    lastTrigger = trigger;
+    const card = trigger.closest('.service-card');
+    openBooking({
+      visit: trigger.dataset.visit || (card && card.dataset.visit),
+      service: trigger.dataset.service || (card && card.dataset.service),
+      concern: trigger.dataset.concern,
+    });
+  });
+
+  /* ----- Init ----- */
+  initDate();
+  updateVisitDependent();
+  showStep(1, false);
+})();
