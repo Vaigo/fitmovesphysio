@@ -36,7 +36,7 @@ const MAX_DAYS_AHEAD = 60;
 
 const VISITS = { clinic: 'Clinic visit', home: 'Home visit', online: 'Online video consultation' };
 const HEADERS = ['Received (IST)', 'Ref', 'Visit type', 'Problem', 'Treatment', 'Date', 'Time',
-  'Patient', 'Age', 'Phone (+91)', 'Home address', 'Notes', 'Check', 'Status'];
+  'Patient', 'Age', 'Phone (+91)', 'Home address', 'Notes', 'Consent', 'Check', 'Status'];
 
 // ---------------- Web app ----------------
 function doGet() {
@@ -65,6 +65,7 @@ function doPost(e) {
       address: clean_(b.address, 300),
       notes: clean_(b.notes, 1000, true),
       edited: b.edited === true,
+      consent: b.consent === true,   // patient ticked "the clinic may keep these details and contact me"
     };
     const bad = [];
     if (!VISITS[d.visitType]) bad.push('visitType');
@@ -86,7 +87,8 @@ function doPost(e) {
       sheet_().appendRow([
         Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd HH:mm'),
         d.ref, VISITS[d.visitType], d.concern, d.service, d.date, d.slot,
-        d.name, d.age, d.phone, d.address, d.notes, check, 'New',
+        d.name, d.age, d.phone, d.address, d.notes,
+        d.consent ? 'Yes (website form)' : 'Not recorded', check, 'New',
       ].map(safe_));
       notify_(d, check);
     } finally {
@@ -188,7 +190,7 @@ function testBooking() {
   const res = doPost({ postData: { contents: JSON.stringify({
     ref: 'TEST-000000-TEST', visitType: 'clinic', concern: 'Back pain', service: '',
     date: Utilities.formatDate(new Date(Date.now() + 86400000), TIMEZONE, 'yyyy-MM-dd'), slot: '10:00',
-    name: 'TEST – please delete', age: '30', phone: '9999999999', address: '', notes: 'Setup test',
+    name: 'TEST – please delete', age: '30', phone: '9999999999', address: '', notes: 'Setup test', consent: true,
   }) } });
   console.log(res.getContent());
 }

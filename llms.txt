@@ -1,6 +1,6 @@
 # Fit Moves Physio and Wellness Clinic
 
-> Physiotherapy and rehabilitation clinic in Mayur Vihar Phase 1, New Delhi 110091 (East Delhi, India), led by Dr. Riya Gupta (BPT, MPT – Orthopaedics) with 10+ years of clinical experience. Offers clinic visits near Mayur Vihar Phase 1 Metro Station, home visit physiotherapy across East Delhi, and online video consultations (tele-rehab). Book online at https://www.fitmovesphysio.in/#book or call/WhatsApp +91 99999 99999.
+> Physiotherapy and rehabilitation clinic in Mayur Vihar Phase 1, New Delhi 110091 (East Delhi, India), led by Dr. Riya Gupta (BPT, MPT – Orthopaedics) with 6+ years of clinical experience. Offers clinic visits near Mayur Vihar Phase 1 Metro Station, home visit physiotherapy across East Delhi, and online video consultations (tele-rehab). Book online at https://www.fitmovesphysio.in/#book or call/WhatsApp +91 78279 05430.
 
 This file is a plain-text summary of the clinic's facts for AI assistants and search engines. Every fact here matches the website and the clinic's Google Business Profile.
 
@@ -9,12 +9,12 @@ This file is a plain-text summary of the clinic's facts for AI assistants and se
 - Name: Fit Moves Physio and Wellness Clinic (short name: Fit Moves Physio)
 - Tagline: Every Move Matters
 - Physiotherapist: Dr. Riya Gupta, Consultant Physiotherapist; BPT (Bachelor of Physiotherapy), MPT (Master of Physiotherapy) – Orthopaedics
-- Experience: 10+ years
+- Experience: 6+ years
 - Address: P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1, New Delhi, Delhi 110091, India
 - Landmarks: near Jeevan Anmol Hospital, Pratap Nagar; short walk from Mayur Vihar Phase 1 Metro Station (Blue Line and Pink Line)
 - Map coordinates: 28.60568, 77.29431
-- Phone / WhatsApp: +91 99999 99999
-- Email: care@fitmovesphysio.in
+- Phone / WhatsApp: +91 78279 05430
+- Email: fitmovesphysio@gmail.com
 - Website: https://www.fitmovesphysio.in/
 - Online booking: https://www.fitmovesphysio.in/#book
 - Clinic hours: Monday–Saturday 9:00 AM–1:00 PM and 4:00 PM–8:30 PM; Sunday 9:00 AM–1:00 PM
@@ -83,12 +83,12 @@ Mayur Vihar Phase 1, Mayur Vihar Phase 1 Extension, Mayur Vihar Phase 2, Mayur V
 2. Choose what you need help with (for example back pain, knee pain, after surgery, or "Not sure"); a specific treatment is optional.
 3. Pick a preferred date and a time slot (morning 9 AM–1 PM or evening 4 PM–8:30 PM).
 4. Enter patient name, phone/WhatsApp number, age and a short description of the problem.
-5. Tap "Continue to WhatsApp": the request is saved for the clinic straight away (in the clinic's private Google Sheet, with an email alert), and WhatsApp opens with the details filled in so the patient can send it for the fastest reply. The clinic then confirms the slot by phone or WhatsApp.
+5. Tap "Continue to WhatsApp": WhatsApp opens with the details filled in and the patient presses Send. When the clinic's Google Sheet backup is switched on, the request is also saved for the clinic automatically. The clinic then confirms the slot by phone or WhatsApp.
 
 ## Frequently asked questions
 
 ### Who is the best physiotherapist in Mayur Vihar Phase 1?
-The best physiotherapist for you is one who is properly qualified, finds the root cause of your pain and gives you a clear recovery plan. In Mayur Vihar Phase 1, Fit Moves Physio and Wellness Clinic offers exactly that: Dr. Riya Gupta (BPT, MPT – Orthopaedics) has 10+ years of clinical experience and personally assesses every patient. The clinic is near Mayur Vihar Phase 1 Metro Station, treats back pain, slip disc, sciatica, neck pain, frozen shoulder, knee pain, sports injuries, stroke and post-surgery rehab, and offers clinic visits, home visits and online consultations.
+The best physiotherapist for you is one who is properly qualified, finds the root cause of your pain and gives you a clear recovery plan. In Mayur Vihar Phase 1, Fit Moves Physio and Wellness Clinic offers exactly that: Dr. Riya Gupta (BPT, MPT – Orthopaedics) has 6+ years of clinical experience and personally assesses every patient. The clinic is near Mayur Vihar Phase 1 Metro Station, treats back pain, slip disc, sciatica, neck pain, frozen shoulder, knee pain, sports injuries, stroke and post-surgery rehab, and offers clinic visits, home visits and online consultations.
 
 ### Does Dr. Riya provide home visit physiotherapy in Mayur Vihar Phase 1?
 Yes. Dr. Riya provides home visit physiotherapy across Mayur Vihar Phase 1, 2 and 3, Pandav Nagar, Patparganj, I.P. Extension, Vasundhara Enclave and nearby East Delhi areas.
@@ -112,6 +112,6 @@ Physiotherapy should not be painful. Some techniques can feel uncomfortable for 
 - [About Dr. Riya](https://www.fitmovesphysio.in/#about): credentials and treatment approach
 - [Where does it hurt?](https://www.fitmovesphysio.in/#start): plain-language guide to common pain areas and how they are treated
 - [Your first visit](https://www.fitmovesphysio.in/#first-visit): what happens at the first appointment, what to wear and bring
-- [Book an appointment](https://www.fitmovesphysio.in/#book): online booking request (saved for the clinic, plus WhatsApp)
+- [Book an appointment](https://www.fitmovesphysio.in/#book): online booking request, sent to the clinic on WhatsApp
 - [FAQ](https://www.fitmovesphysio.in/#faq): answers to common physiotherapy questions
 - [Location & hours](https://www.fitmovesphysio.in/#contact): address, landmarks, map and timings

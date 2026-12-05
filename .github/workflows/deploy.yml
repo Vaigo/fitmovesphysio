@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir _site
-          for f in index.html 404.html favicon.svg site.webmanifest robots.txt sitemap.xml llms.txt; do
+          for f in index.html 404.html favicon-32.png favicon-48.png site.webmanifest robots.txt sitemap.xml llms.txt; do
             cp "$f" _site/
           done
           for d in css js images; do
@@ -45,7 +45,7 @@ jobs:
 
       # WhatsApp is the booking channel (plus the Sheet backup): with the placeholder number, WhatsApp bookings would be lost.
       # Sample reviews are made up and must never go live. The email must be a real inbox.
-      # The FAQ promises bookings are saved, so the Google Sheet backup URL must be set.
+      # The Google Sheet backup is optional (a warning): without it, bookings arrive by WhatsApp only.
       - name: Block launch while placeholders or sample reviews remain
         run: |
           fail=0
@@ -58,8 +58,7 @@ jobs:
             fail=1
           fi
           if ! grep -qE "sheetEndpoint: 'https://script\.google\.com/macros/s/[^']+/exec'" _site/js/main.js; then
-            echo "::error title=Google Sheet backup::js/main.js has no Google Sheet URL (CLINIC.sheetEndpoint). The site promises bookings are saved for the clinic; set it up first (README: Booking backup)."
-            fail=1
+            echo "::warning title=Google Sheet backup off::js/main.js has no Google Sheet URL yet (CLINIC.sheetEndpoint), so bookings arrive by WhatsApp only. Set it up when ready (README: Booking backup)."
           fi
           if grep -rqi 'care@fitmovesphysio\.in' _site; then
             echo "::error title=Email address::care@fitmovesphysio.in has no mailbox. Replace it with the clinic's real Gmail address."

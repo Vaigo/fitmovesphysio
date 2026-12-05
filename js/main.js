@@ -8,8 +8,8 @@
   /* ---------- Clinic settings (keep in sync with index.html) ---------- */
   const CLINIC = {
     name: "Fit Moves Physio and Wellness Clinic",
-    phoneDisplay: '+91 99999 99999',
-    whatsapp: '919999999999',                  // country code + number, digits only
+    phoneDisplay: '+91 78279 05430',
+    whatsapp: '917827905430',                  // country code + number, digits only
     address: 'P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1, New Delhi, Delhi 110091',
     mapQuery: '28.60568,77.29431',               // or the exact clinic name once it is on Google Maps
     // Google Sheet backup: the Apps Script web app URL (ends in /exec) from tools/google-apps-script/Code.gs.
@@ -35,7 +35,6 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const pad = (n) => String(n).padStart(2, '0');
-  const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
   const fmtTime = (t) => {
@@ -45,6 +44,17 @@
   const fmtDate = (iso) => parseISO(iso).toLocaleDateString('en-IN', {
     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   });
+  // The clinic runs on India time (IST, UTC+5:30), whatever the visitor's phone is set to
+  // (e.g. a relative booking from abroad). "Today" and the earliest slot always follow IST.
+  const istNow = () => {
+    const d = new Date(Date.now() + 330 * 60000);
+    return { iso: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, minutes: d.getUTCHours() * 60 + d.getUTCMinutes() };
+  };
+  const addDaysISO = (iso, n) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1, d + n));
+    return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+  };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scrollBehavior = reduceMotion ? 'auto' : 'smooth';
 
@@ -133,6 +143,9 @@
   });
 
   /* ---------- Scroll reveal ---------- */
+  // Sections are only hidden for the fade-in once this script is running, so a slow or failed
+  // script load can never leave the page blank.
+  document.documentElement.classList.add('reveal-ready');
   const revealEls = $$('.reveal');
   if ('IntersectionObserver' in window && !reduceMotion) {
     const io = new IntersectionObserver((entries) => {
@@ -155,7 +168,10 @@
       iframe.loading = 'lazy';
       iframe.referrerPolicy = 'no-referrer-when-downgrade';
       iframe.allowFullscreen = true;
-      $('#map').replaceChildren(iframe);
+      const mapBox = $('#map');
+      mapBox.textContent = '';
+      mapBox.append(iframe);
+      iframe.focus();   // the button that had focus is gone; keep keyboard users in place
     });
   }
 
@@ -212,6 +228,7 @@
   }
   const normPhone = (v) => {
     let d = String(v).replace(/\D/g, '');
+    if (d.length === 14 && d.startsWith('0091')) d = d.slice(4);
     if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
     if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
     return d;
@@ -221,9 +238,9 @@
   function slotState(iso) {
     const d = parseISO(iso);
     const isSunday = d.getDay() === 0;
-    const now = new Date();
-    const isToday = toISO(now) === iso;
-    const earliest = now.getHours() * 60 + now.getMinutes() + CLINIC.bufferMinutes;
+    const now = istNow();
+    const isToday = now.iso === iso;
+    const earliest = now.minutes + CLINIC.bufferMinutes;
     const ok = (t, period) => {
       if (isSunday && period === 'evening' && !CLINIC.sundayEvening) return false;
       if (isToday && toMinutes(t) < earliest) return false;
@@ -231,20 +248,20 @@
     };
     return {
       isSunday,
+      isToday,
       morning: CLINIC.slots.morning.map((t) => ({ t, ok: ok(t, 'morning') })),
       evening: CLINIC.slots.evening.map((t) => ({ t, ok: ok(t, 'evening') })),
     };
   }
 
   function firstAvailableDate() {
-    const d = new Date();
+    const today = istNow().iso;
     for (let i = 0; i < 14; i += 1) {
-      const iso = toISO(d);
+      const iso = addDaysISO(today, i);
       const s = slotState(iso);
       if ([...s.morning, ...s.evening].some((x) => x.ok)) return iso;
-      d.setDate(d.getDate() + 1);
     }
-    return toISO(new Date());
+    return today;
   }
 
   function renderSlots() {
@@ -255,7 +272,7 @@
 
     ['morning', 'evening'].forEach((period) => {
       const wrap = $(`[data-slots="${period}"]`, form);
-      wrap.replaceChildren();
+      wrap.textContent = '';   // (not replaceChildren: that breaks booking on older iPhones/Android)
       if (!state) {
         const p = document.createElement('p');
         p.className = 'slots-empty';
@@ -283,23 +300,24 @@
       if (!any) {
         const p = document.createElement('p');
         p.className = 'slots-empty';
-        p.textContent = period === 'evening' && state.isSunday
-          ? 'Closed on Sunday evenings.'
-          : 'No more slots today. Please pick another date.';
+        const noneAtAll = !state.morning.some((x) => x.ok) && !state.evening.some((x) => x.ok);
+        if (period === 'evening' && state.isSunday && !CLINIC.sundayEvening) p.textContent = 'Closed on Sunday evenings.';
+        else p.textContent = `No ${period} slots left today.${noneAtAll ? ' Please pick another date.' : ''}`;
         wrap.append(p);
       }
     });
   }
 
+  // Also re-run when the booking opens, on step 3, on submit and when the tab comes back into view,
+  // so a page left open overnight never offers yesterday's slots.
   function initDate() {
-    const today = new Date();
-    const max = new Date();
-    max.setDate(max.getDate() + CLINIC.maxDaysAhead);
-    dateInput.min = toISO(today);
-    dateInput.max = toISO(max);
+    const today = istNow().iso;
+    dateInput.min = today;
+    dateInput.max = addDaysISO(today, CLINIC.maxDaysAhead);
     if (!dateInput.value || dateInput.value < dateInput.min) dateInput.value = firstAvailableDate();
     renderSlots();
   }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) initDate(); });
   dateInput.addEventListener('change', () => { setError('date', ''); renderSlots(); });
 
   /* ----- Visit type → home address field ----- */
@@ -366,7 +384,7 @@
     btnPrev.hidden = current === 1;
     btnNext.hidden = current === TOTAL;
     btnSubmit.hidden = current !== TOTAL;
-    if (current === 3) renderSlots();
+    if (current === 3) initDate();
 
     if (moveFocus) {
       const title = $('.step-title', steps[current - 1]);
@@ -391,12 +409,12 @@
 
   /* ----- Submit → summary ----- */
   const makeRef = () => {
-    const d = new Date();
+    const ist = istNow().iso; // yyyy-mm-dd in India time
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const rnd = new Uint8Array(4);
     window.crypto.getRandomValues(rnd);
     const code = Array.from(rnd, (b) => chars[b % chars.length]).join('');
-    return `DRP-${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${code}`;
+    return `DRP-${ist.slice(2, 4)}${ist.slice(5, 7)}${ist.slice(8, 10)}-${code}`;
   };
 
   function collect() {
@@ -415,6 +433,7 @@
       phone: normPhone(getVal('phone')),
       address: visit === 'home' ? getVal('address') : '',
       notes: getVal('notes'),
+      consent: getVal('consent') === 'yes',   // the patient ticked "the clinic may keep these details…"
       website: getVal('website'), // hidden spam trap – real people leave it empty
     };
   }
@@ -423,6 +442,9 @@
     e.preventDefault();
     if (current < TOTAL) { if (validateStep(current)) showStep(current + 1); return; }
     if (!validateStep(current)) return;
+    // The page may have been open for hours: make sure the chosen date and time are still bookable.
+    initDate();
+    if (!validateStep(3)) { showStep(3); validateStep(3); return; }
     const data = collect();
     renderSummary(data);
     saveToSheet(data);
@@ -672,8 +694,15 @@
     if (!summary.hidden) resetBooking();
     clearErrors();
     if (visit) setRadio('visitType', visit);
-    if (service) serviceSelect.value = service;
-    if (concern) setRadio('concern', concern);
+    // A new "Book" choice for a problem or treatment replaces the earlier one, so one request
+    // never mixes, say, "Knee pain" with "Frozen Shoulder".
+    if (service || concern) {
+      $$('input[name="concern"]', form).forEach((r) => { r.checked = r.value === concern; });
+      serviceSelect.value = service || '';
+    }
+    // Drop a treatment that only exists for another visit type (e.g. Tele-Rehab after "Book Home Visit").
+    const card = $$('.service-card').find((c) => c.dataset.service === serviceSelect.value);
+    if (card && card.dataset.visit && getVal('visitType') && card.dataset.visit !== getVal('visitType')) serviceSelect.value = '';
     updateVisitDependent();
     let step = 1;
     if (getVal('visitType')) step = 2;
@@ -693,6 +722,7 @@
   }
 
   function openBooking(opts = {}) {
+    initDate();   // the page may have been open since yesterday
     applyPreselect(opts);
     if (dialog && dialog.open) { focusCurrentStep(); return; }
     if (!canModal || bookingSectionInView()) {
@@ -704,18 +734,25 @@
     placeholder.hidden = false;
     document.documentElement.classList.add('modal-open');
     dialog.showModal();
+    // Phone "Back" button / swipe-back closes the booking sheet instead of leaving the site.
+    history.pushState({ bookingSheet: true }, '');
     dialogBody.scrollTop = 0;
     focusCurrentStep();
   }
 
-  if (dialog) {
+  if (dialog && canModal) {
     dialog.addEventListener('close', () => {
       bookingHome.prepend(booking);
       placeholder.hidden = true;
       document.documentElement.classList.remove('modal-open');
+      if (history.state && history.state.bookingSheet) history.back();   // drop the entry added on open
       if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus({ preventScroll: true });
     });
-    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    window.addEventListener('popstate', () => { if (dialog.open) dialog.close(); });
+    // Close on a backdrop tap, but not when a drag that started inside the form ends on the backdrop.
+    let downOnBackdrop = false;
+    dialog.addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === dialog; });
+    dialog.addEventListener('click', (e) => { if (e.target === dialog && downOnBackdrop) dialog.close(); downOnBackdrop = false; });
     $$('[data-close]', dialog).forEach((btn) => btn.addEventListener('click', () => dialog.close()));
   }
 

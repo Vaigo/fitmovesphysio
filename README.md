@@ -25,22 +25,21 @@ Use **Find & Replace across all files** (VS Code: `Ctrl+Shift+H`). The same valu
 
 | Item | What to do | Where it appears |
 |---|---|---|
-| `99999 99999` | **Required.** Clinic mobile in display format (e.g. `98100 12345`). This is also the WhatsApp booking number, so a wrong number means every booking is lost | index.html, 404.html, llms.txt, js/main.js |
-| `919999999999` | **Required.** Same number as `91` + 10 digits, no spaces | index.html (tel:, wa.me, schema), js/main.js, 404.html |
-| `care@fitmovesphysio.in` | **Required.** Replace with the clinic's real Gmail address. There is no mailbox at this domain, and a bouncing address must not be published | index.html (contact, footer, schema), llms.txt |
-| `sheetEndpoint: ''` | **Required.** The Google Sheet backup URL (ends in `/exec`), see "Booking backup" below | js/main.js |
-| Sample reviews (`data-sample`) | **Required.** Replace each of the 6 with a genuine review (patient's permission; first name + initial is fine) and delete `data-sample`, or remove the card | index.html (reviews section) |
+| Phone / WhatsApp (**done**) | `+91 78279 05430` (wa.me `917827905430`). Change in every file if it ever changes | index.html, 404.html, llms.txt, js/main.js |
+| Email (**done**) | `fitmovesphysio@gmail.com` | index.html (contact, footer, schema), llms.txt |
+| `sheetEndpoint: ''` | **Optional.** The Google Sheet backup URL (ends in `/exec`, from Deploy → Web app; not the Sheet's own link). Until it's set, bookings arrive by WhatsApp only | js/main.js |
+| Reviews (**hidden for now**) | The sample reviews were removed. To add genuine ones, use `tools/reviews-section.html` (instructions inside) | index.html |
 | Domain (**done**) | `https://www.fitmovesphysio.in`. Only change it if the domain changes | index.html, llms.txt, robots.txt, sitemap.xml, js/main.js |
 | Address (**set** from the clinic flyer) | `P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1`, landmark "near Jeevan Anmol Hospital". Check it's written **exactly as on Google Business Profile** | index.html (5 places + schema), llms.txt, js/main.js |
 | `28.60568` / `77.29431` | Exact clinic pin from Google Maps (right-click the clinic → copy the coordinates). The current pin came from a search for "16F, Pratap Nagar" | index.html (meta, schema, directions link), llms.txt, js/main.js |
-| `10+ years`, "Trained in dry needling…" | Dr. Riya Gupta's real experience and trainings (BPT, MPT (Orthopaedics) is confirmed from the flyer) | index.html (hero, trust bar, about, schema, FAQ), llms.txt |
-| `4.9 on Google` / `4.9` | Your real Google rating, or delete the badge until you have reviews | index.html (trust bar, reviews section) |
+| Experience (**done**: `6+ years`), "Trained in dry needling…" | Check the trainings line matches Dr. Riya Gupta's real certificates | index.html (hero, trust bar, about, schema, FAQ), llms.txt |
+| Google rating (**removed**) | Add a rating badge only once the clinic has a real Google rating | index.html (trust bar) |
 | Clinic hours | Real hours | index.html (book section, contact, footer, schema, FAQ), llms.txt, js/main.js (`slots`) |
 | "Where does it hurt?" and "Your first visit" text | Check the wording matches how Dr. Riya actually works (visit length, what happens on day one) | index.html (`#start`, `#first-visit`, FAQ visible **and** JSON-LD), llms.txt |
 | Google Maps search links (`google.com/maps/search/?api=1&query=Fit%20Moves…`) | Your Google Business Profile link and review link (GBP → Share / Ask for reviews) | index.html (trust bar, reviews section) |
 | `"sameAs": []` in the schema | Links to your GBP, Practo, Justdial, Lybrate and Instagram pages | index.html `<head>` |
 
-**Launch guard:** the deploy workflow refuses to publish while the placeholder number `99999 99999`, any `data-sample` review, `care@fitmovesphysio.in`, or an empty Google Sheet URL is still in the site. The run fails with a message saying which one. Fix it, push again, and it deploys.
+**Launch guard:** the deploy workflow refuses to publish if the placeholder number `99999 99999`, a `data-sample` review or `care@fitmovesphysio.in` ever comes back. An empty Google Sheet URL only gives a warning. The run fails with a message saying which one. Fix it, push again, and it deploys.
 
 ### Booking backup: Google Sheet + email alert (one-time, ~10 minutes)
 
