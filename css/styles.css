@@ -1034,3 +1034,7 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   .section { padding: 24px 0; }
   .js .area-panel:not(.is-active) { display: block; }
 }
+
+.contact-review { margin: 1rem 0 0; font-size: .92rem; color: var(--ink-3); }
+.contact-review a { color: var(--teal-800); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.contact-review a:hover { color: var(--teal-900); }
