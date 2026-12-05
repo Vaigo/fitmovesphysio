@@ -183,8 +183,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* On the dark footer the blue/green logo sits on a white tile so it stays readable */
 .brand--light .brand-mark { height: 52px; padding: 6px 8px; border-radius: 14px; background: #fff; box-sizing: content-box; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.brand-text strong { font-size: 1.08rem; letter-spacing: -.01em; }
-.brand-text span { font-size: .76rem; color: var(--ink-3); font-weight: 600; }
+.brand-text strong { font-size: min(1.08rem, 5.2vw); letter-spacing: -.01em; white-space: nowrap; }
+.brand-text span { font-size: min(.76rem, 3.6vw); color: var(--ink-3); font-weight: 600; white-space: nowrap; }
 
 .primary-nav { display: none; }
 .primary-nav ul { list-style: none; }
@@ -361,6 +361,13 @@ h1, h2, .area-panel h3 { text-wrap: balance; }
 .trust-icon--amber { background: linear-gradient(135deg, var(--amber-50), var(--amber-100)); color: var(--amber-600); }
 .trust-bar strong { display: block; font-size: .98rem; line-height: 1.25; }
 .trust-bar span:not(.trust-icon) { display: block; font-size: .8rem; color: var(--ink-3); line-height: 1.35; }
+.trust-bar li > div { min-width: 0; overflow-wrap: break-word; }
+/* Phones (and large-text settings): one highlight per row so words never spill out of the card */
+@media (max-width: 599px) {
+  .trust-bar { grid-template-columns: 1fr; gap: 8px; margin-top: 32px; }
+  .trust-bar li { padding: 12px 14px; }
+  .trust-icon { width: 40px; height: 40px; border-radius: 12px; }
+}
 @media (min-width: 900px) {
   .trust-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .trust-bar li, .trust-rating { padding: 18px; }
@@ -997,7 +1004,8 @@ h1, h2, .area-panel h3 { text-wrap: balance; }
   background: rgba(255, 255, 255, .96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   border-top: 1px solid var(--line); box-shadow: 0 -10px 30px -16px rgba(15, 23, 42, .3);
 }
-.mobile-bar a { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 50px; padding: 0 .35rem; border-radius: 999px; font-weight: 800; font-size: .92rem; white-space: nowrap; text-decoration: none; }
+.mobile-bar a { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 50px; padding: 0 .35rem; border-radius: 999px; font-weight: 800; font-size: min(.92rem, 4.1vw); white-space: nowrap; text-decoration: none; }
+.mobile-bar .icon { width: min(1.15rem, 5vw); height: min(1.15rem, 5vw); flex: none; }
 .mobile-bar-wa { background: #DCFCE7; color: var(--wa-700); }
 .mobile-bar-wa:hover { color: #166534; }
 @media (max-width: 359px) { .mobile-bar .icon { display: none; } }
