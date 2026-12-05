@@ -14,7 +14,7 @@
     mapQuery: '28.60578,77.29538',               // or the exact clinic name once it is on Google Maps
     // Google Sheet backup: the Apps Script web app URL (ends in /exec) from tools/google-apps-script/Code.gs.
     // Empty = WhatsApp only. Every booking is saved there (plus an email alert) before WhatsApp opens.
-    sheetEndpoint: '',
+    sheetEndpoint: 'https://script.google.com/macros/s/AKfycbxPlwrH93-3WNwuLZNvlW8OFAw6fDVunQz9pldXaHJMb7pA3-y3tOq3qTx0EuLsoIc/exec',
     sessionMinutes: 45,
     maxDaysAhead: 60,
     bufferMinutes: 60,                         // earliest slot today = now + buffer
