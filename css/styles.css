@@ -476,10 +476,11 @@ h1, h2, .area-panel h3 { text-wrap: balance; }
 }
 .visit-icon--amber { background: linear-gradient(135deg, var(--amber-400), var(--amber-600)); box-shadow: 0 12px 24px -12px rgba(217, 119, 6, .8); }
 .visit-icon .icon { width: 1.6rem; height: 1.6rem; }
-.badge {
+.badge,
+.visit-card p.badge {   /* beats ".visit-card p { color: grey }" so the text stays white */
   position: absolute; top: -13px; right: 22px; margin: 0;
-  padding: .3rem .8rem; border-radius: 999px;
-  background: var(--navy); color: #fff; font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+  padding: .32rem .85rem; border-radius: 999px;
+  background: var(--navy); color: #fff; font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
 }
 
 .ticks { list-style: none; margin: 0 0 1.4rem; display: grid; gap: .5rem; }
