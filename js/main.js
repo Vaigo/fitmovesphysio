@@ -510,24 +510,34 @@
   }
 
   /* ----- WhatsApp & calendar ----- */
+  // The message the patient sends on WhatsApp: plain and professional, with *bold* section headings only.
   function waMessage(b) {
+    const period = toMinutes(b.slot) < 14 * 60 ? 'Morning' : 'Evening';
     const lines = [
-      `Hello ${CLINIC.name}, I'd like to request an appointment.`,
+      `Hello ${CLINIC.name},`,
       '',
-      `*Booking ref:* ${b.ref}`,
-      `*Visit type:* ${b.visitLabel}`,
+      'I would like to request an appointment. My details are below.',
+      '',
+      `*Booking reference:* ${b.ref}`,
+      '',
+      '*Appointment details*',
+      `Visit: ${b.visitLabel}`,
     ];
-    if (b.concern) lines.push(`*Problem:* ${b.concern}`);
-    if (b.service) lines.push(`*Treatment:* ${b.service}`);
+    if (b.concern) lines.push(`Problem: ${b.concern}`);
+    if (b.service) lines.push(`Treatment: ${b.service}`);
     lines.push(
-      `*Preferred date:* ${fmtDate(b.date)}`,
-      `*Preferred time:* ${fmtTime(b.slot)}`,
-      `*Patient:* ${b.name}, ${b.age} yrs`,
-      `*Phone:* +91 ${b.phone}`,
+      `Date: ${fmtDate(b.date)}`,
+      `Time: ${fmtTime(b.slot)} (${period})`,
+      '',
+      '*Patient details*',
+      `Name: ${b.name}`,
+      `Age: ${b.age} years`,
+      `Phone: +91 ${b.phone.slice(0, 5)} ${b.phone.slice(5)}`,
     );
-    if (b.address) lines.push(`*Home address:* ${b.address}`);
-    if (b.notes) lines.push(`*About the problem:* ${b.notes}`);
-    lines.push('', 'Please confirm my slot. Thank you!');
+    if (b.address) lines.push(`Home address: ${b.address}`);
+    const notes = b.notes.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (notes.length) lines.push('', '*About the problem*', ...notes);
+    lines.push('', 'Kindly confirm the appointment. Thank you.');
     return lines.join('\n');
   }
   const waLink = (text) => `https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent(text)}`;
