@@ -31,13 +31,13 @@ Use **Find & Replace across all files** (VS Code: `Ctrl+Shift+H`). The same valu
 | Reviews (**hidden for now**) | The sample reviews were removed. To add genuine ones, use `tools/reviews-section.html` (instructions inside) | index.html |
 | Domain (**done**) | `https://www.fitmovesphysio.in`. Only change it if the domain changes | index.html, llms.txt, robots.txt, sitemap.xml, js/main.js |
 | Address (**set** from the clinic flyer) | `P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1`, landmark "near Jeevan Anmol Hospital". Check it's written **exactly as on Google Business Profile** | index.html (5 places + schema), llms.txt, js/main.js |
-| `28.60568` / `77.29431` | Exact clinic pin from Google Maps (right-click the clinic → copy the coordinates). The current pin came from a search for "16F, Pratap Nagar" | index.html (meta, schema, directions link), llms.txt, js/main.js |
+| Map pin (**done**: `28.60578` / `77.29538`) | Taken from the Google Business Profile (Place ID `ChIJMZR_HQDlDDkRH7rGTjfcoKo`, cid `12295069112824412703`). The "Get directions" button and `sameAs` use the profile itself | index.html (meta, schema, directions link), llms.txt, js/main.js |
 | Experience (**done**: `6+ years`), "Trained in dry needling…" | Check the trainings line matches Dr. Riya Gupta's real certificates | index.html (hero, trust bar, about, schema, FAQ), llms.txt |
 | Google rating (**removed**) | Add a rating badge only once the clinic has a real Google rating | index.html (trust bar) |
-| Clinic hours | Real hours | index.html (book section, contact, footer, schema, FAQ), llms.txt, js/main.js (`slots`) |
+| Clinic hours (**done**: every day 9 AM – 9 PM) | If they change, also update the slot lists in js/main.js and `SLOTS` in the Apps Script | index.html (book section, contact, footer, schema, FAQ), llms.txt, js/main.js (`slots`) |
 | "Where does it hurt?" and "Your first visit" text | Check the wording matches how Dr. Riya actually works (visit length, what happens on day one) | index.html (`#start`, `#first-visit`, FAQ visible **and** JSON-LD), llms.txt |
-| Google Maps search links (`google.com/maps/search/?api=1&query=Fit%20Moves…`) | Your Google Business Profile link and review link (GBP → Share / Ask for reviews) | index.html (trust bar, reviews section) |
-| `"sameAs": []` in the schema | Links to your GBP, Practo, Justdial, Lybrate and Instagram pages | index.html `<head>` |
+| Google Business Profile links (**done**) | Profile `maps.google.com/?cid=12295069112824412703`; review link `search.google.com/local/writereview?placeid=ChIJMZR_HQDlDDkRH7rGTjfcoKo` | index.html (schema, directions), tools/reviews-section.html |
+| `"sameAs"` in the schema (GBP added) | Add Practo, Justdial, Lybrate and Instagram pages when they exist | index.html `<head>` |
 
 **Launch guard:** the deploy workflow refuses to publish if the placeholder number `99999 99999`, a `data-sample` review or `care@fitmovesphysio.in` ever comes back. An empty Google Sheet URL only gives a warning. The run fails with a message saying which one. Fix it, push again, and it deploys.
 

@@ -12,12 +12,12 @@ This file is a plain-text summary of the clinic's facts for AI assistants and se
 - Experience: 6+ years
 - Address: P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1, New Delhi, Delhi 110091, India
 - Landmarks: near Jeevan Anmol Hospital, Pratap Nagar; short walk from Mayur Vihar Phase 1 Metro Station (Blue Line and Pink Line)
-- Map coordinates: 28.60568, 77.29431
+- Map coordinates: 28.60578, 77.29538
 - Phone / WhatsApp: +91 78279 05430
 - Email: fitmovesphysio@gmail.com
 - Website: https://www.fitmovesphysio.in/
 - Online booking: https://www.fitmovesphysio.in/#book
-- Clinic hours: Monday–Saturday 9:00 AM–1:00 PM and 4:00 PM–8:30 PM; Sunday 9:00 AM–1:00 PM
+- Clinic hours: open every day, Monday–Sunday, 9:00 AM–9:00 PM
 - Home visits and online consultations: by appointment
 - Visit types: Clinic visit, Home visit, Online video consultation (WhatsApp video or Google Meet)
 - Languages: Hindi and English
@@ -81,7 +81,7 @@ Mayur Vihar Phase 1, Mayur Vihar Phase 1 Extension, Mayur Vihar Phase 2, Mayur V
 
 1. Choose a visit type: clinic visit, home visit or online consultation.
 2. Choose what you need help with (for example back pain, knee pain, after surgery, or "Not sure"); a specific treatment is optional.
-3. Pick a preferred date and a time slot (morning 9 AM–1 PM or evening 4 PM–8:30 PM).
+3. Pick a preferred date and a time slot (any half-hour from 9 AM to 8:30 PM, every day).
 4. Enter patient name, phone/WhatsApp number, age and a short description of the problem.
 5. Tap "Continue to WhatsApp": WhatsApp opens with the details filled in and the patient presses Send. When the clinic's Google Sheet backup is switched on, the request is also saved for the clinic automatically. The clinic then confirms the slot by phone or WhatsApp.
 
@@ -97,7 +97,7 @@ Yes. Dr. Riya provides home visit physiotherapy across Mayur Vihar Phase 1, 2 an
 Recent (acute) back pain usually improves clearly within 4 to 6 sessions over 2 to 3 weeks. Sciatica, slip disc and long-standing back pain usually need 8 to 12 sessions over 4 to 6 weeks plus a daily home exercise plan. Loss of bladder or bowel control, numbness around the groin or rapidly increasing leg weakness needs emergency medical care.
 
 ### What are the clinic timings and location?
-P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1, New Delhi 110091, near Jeevan Anmol Hospital and a short walk from Mayur Vihar Phase 1 Metro Station. Monday–Saturday 9:00 AM–1:00 PM and 4:00 PM–8:30 PM; Sunday 9:00 AM–1:00 PM.
+P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1, New Delhi 110091, near Jeevan Anmol Hospital and a short walk from Mayur Vihar Phase 1 Metro Station. Open every day, 9:00 AM–9:00 PM.
 
 ### What happens at my first physiotherapy visit?
 Your first visit with Dr. Riya takes about 45 to 60 minutes. She asks about your pain, daily routine and medical history, checks your posture, movement and strength, and explains in simple words what is causing the problem. Most patients also receive their first treatment and a few easy home exercises on the same day, along with an honest estimate of how many sessions they will need.

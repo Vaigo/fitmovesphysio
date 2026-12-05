@@ -11,7 +11,7 @@
     phoneDisplay: '+91 78279 05430',
     whatsapp: '917827905430',                  // country code + number, digits only
     address: 'P-16, Street 9, Pratap Nagar, Mayur Vihar Phase 1, New Delhi, Delhi 110091',
-    mapQuery: '28.60568,77.29431',               // or the exact clinic name once it is on Google Maps
+    mapQuery: '28.60578,77.29538',               // or the exact clinic name once it is on Google Maps
     // Google Sheet backup: the Apps Script web app URL (ends in /exec) from tools/google-apps-script/Code.gs.
     // Empty = WhatsApp only. Every booking is saved there (plus an email alert) before WhatsApp opens.
     sheetEndpoint: '',
@@ -19,10 +19,10 @@
     maxDaysAhead: 60,
     bufferMinutes: 60,                         // earliest slot today = now + buffer
     slots: {
-      morning: ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30'],
-      evening: ['16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00'],
+      morning: ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30'],
+      evening: ['14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30'],
     },
-    sundayEvening: false,
+    sundayEvening: true,
   };
 
   const VISIT_LABELS = {
@@ -37,6 +37,7 @@
   const pad = (n) => String(n).padStart(2, '0');
   const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const partOfDay = (t) => { const m = toMinutes(t); return m < 12 * 60 ? 'Morning' : m < 16 * 60 ? 'Afternoon' : 'Evening'; };
   const fmtTime = (t) => {
     const [h, m] = t.split(':').map(Number);
     return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`;
@@ -459,7 +460,7 @@
     set('concern', b.concern);
     set('service', b.service);
     set('date', fmtDate(b.date));
-    set('time', `${fmtTime(b.slot)} (${toMinutes(b.slot) < 14 * 60 ? 'Morning' : 'Evening'})`);
+    set('time', `${fmtTime(b.slot)} (${partOfDay(b.slot)})`);
     set('patient', `${b.name}, ${b.age} yrs`);
     set('phone', `+91 ${b.phone.slice(0, 5)} ${b.phone.slice(5)}`);
     set('address', b.address);
@@ -534,7 +535,7 @@
   /* ----- WhatsApp & calendar ----- */
   // The message the patient sends on WhatsApp: plain and professional, with *bold* section headings only.
   function waMessage(b) {
-    const period = toMinutes(b.slot) < 14 * 60 ? 'Morning' : 'Evening';
+    const period = partOfDay(b.slot);
     const lines = [
       `Hello ${CLINIC.name},`,
       '',
